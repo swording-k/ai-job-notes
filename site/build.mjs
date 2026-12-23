@@ -111,18 +111,38 @@ transition:left .25s}
 body.nav-hidden nav{display:none}
 body.nav-hidden #navToggle{left:12px}
 body.nav-hidden article{max-width:860px;margin:0 auto;width:100%}
-article{flex:1;padding:28px 36px;line-height:1.85;min-width:0}
-article img{max-width:100%}article code{background:var(--line);padding:1px 5px;border-radius:4px;font-size:.9em}
+article{flex:1;padding:28px 36px;line-height:1.85;min-width:0;overflow-wrap:break-word}
+article img{max-width:100%;height:auto}article code{background:var(--line);padding:1px 5px;border-radius:4px;font-size:.9em}
 article pre{background:var(--line);padding:14px;overflow:auto;border-radius:8px}
-article table{border-collapse:collapse}article td,article th{border:1px solid var(--line);padding:6px 10px}
-/* 移动端：目录回到文档流自然展开，不做独立滚动区、不显示双箭头，不遮挡正文 */
-@media(max-width:760px){main{flex-direction:column}
-#navToggle{left:auto;right:12px}body.nav-hidden #navToggle{left:12px;right:auto}
-nav{width:auto;height:auto;max-height:none;position:static;border-right:0;border-bottom:1px solid var(--line)}
-.nav-scroll{overflow:visible}.nav-hint{display:none}}
+article table{border-collapse:collapse;display:block;overflow-x:auto;max-width:100%}
+article td,article th{border:1px solid var(--line);padding:6px 10px;white-space:nowrap}
+#backdrop{display:none}
+/* 移动端（wiki/知识文档通行做法，2026-12-23 参考枯白啃设计视频主题改）：
+   目录变左侧抽屉默认收起，正文先行；顶栏按钮开抽屉，遮罩点关，选篇自动关；
+   触控区≥44px，正文边距收窄、字号略放大，表格横滑不撑破 */
+@media(max-width:760px){
+header{padding:18px 18px 12px}header h1{font-size:21px}header p{font-size:12.5px;line-height:1.6}
+main{display:block}
+nav{position:fixed;left:0;top:0;bottom:0;width:min(84vw,320px);height:100dvh;max-height:none;
+background:var(--bg);z-index:30;transform:translateX(0);transition:transform .25s;
+box-shadow:2px 0 16px rgba(0,0,0,.18)}
+body.nav-hidden nav{display:flex;transform:translateX(-105%)}
+body.nav-hidden article{max-width:none}
+#backdrop{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:25}
+body:not(.nav-hidden) #backdrop{display:block}
+#navToggle{left:12px;right:auto;top:12px;transform:none;width:auto;height:38px;
+border-radius:19px;padding:0 14px;font-size:14px;z-index:35}
+body.nav-hidden #navToggle{left:12px}
+article{padding:64px 18px 40px;font-size:16.5px;line-height:1.8}
+article h1{font-size:24px;line-height:1.4}article h2{font-size:20px}article h3{font-size:17px}
+nav{font-size:15px}.nav-scroll{padding:56px 18px 20px}
+nav a{padding:11px 0 11px 16px}
+.sec-toggle{padding:11px 0}
+nav .locked p{padding:4px 0}
+}
 </style></head><body>
 <header><h1>宝剑的知识库</h1><p>Killian Yang · AI Job Notes · 共 217 篇，公开 ${notes.length} 篇，私密板块只展示结构 · 古有锟铻，山出良铁，可铸宝剑</p></header>
-<main><button id="navToggle" type="button" aria-label="收起/展开目录" title="收起/展开目录">⟨</button><nav id="sidenav"><div class="nav-scroll" id="navScroll">${nav}</div><div class="nav-hint" id="navHint" aria-hidden="true"><svg width="22" height="18" viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 3 12 9 20 3"/><polyline points="4 10 12 16 20 10"/></svg></div></nav><article id="art"></article></main>
+<main><div id="backdrop"></div><button id="navToggle" type="button" aria-label="收起/展开目录" title="收起/展开目录">⟨</button><nav id="sidenav"><div class="nav-scroll" id="navScroll">${nav}</div><div class="nav-hint" id="navHint" aria-hidden="true"><svg width="22" height="18" viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 3 12 9 20 3"/><polyline points="4 10 12 16 20 10"/></svg></div></nav><article id="art"></article></main>
 <script>
 const NOTES=${data};
 const art=document.getElementById('art');
@@ -147,12 +167,19 @@ document.querySelectorAll('.sec-toggle').forEach(function(btn){
 });
 // 侧边栏横向收起/展开，记住选择
 var navToggle=document.getElementById('navToggle');
+var isMobile=function(){return window.matchMedia('(max-width:760px)').matches};
 function applyNav(hidden){
   document.body.classList.toggle('nav-hidden',hidden);
-  navToggle.textContent=hidden?'⟩':'⟨';
+  navToggle.textContent=isMobile()?(hidden?'☰ 目录':'✕ 关闭'):(hidden?'⟩':'⟨');
   navToggle.setAttribute('aria-expanded',String(!hidden));
 }
-try{applyNav(localStorage.getItem('ajn-nav-hidden')==='1')}catch(e){}
+// 移动端抽屉默认收起（正文先行），桌面端记住上次选择
+try{
+  var stored=localStorage.getItem('ajn-nav-hidden');
+  applyNav(stored===null?isMobile():stored==='1');
+}catch(e){applyNav(isMobile())}
+document.getElementById('backdrop').onclick=function(){applyNav(true)};
+window.addEventListener('resize',function(){applyNav(document.body.classList.contains('nav-hidden'))});
 navToggle.onclick=function(){
   var hidden=!document.body.classList.contains('nav-hidden');
   applyNav(hidden);
@@ -175,7 +202,10 @@ function show(i){
   window.scrollTo(0,0);
   requestAnimationFrame(updateHint);
 }
-document.querySelectorAll('nav a').forEach(function(a){a.onclick=function(e){e.preventDefault();show(+a.dataset.i)}});
+document.querySelectorAll('nav a[data-i]').forEach(function(a){a.onclick=function(e){
+  e.preventDefault();show(+a.dataset.i);
+  if(isMobile())applyNav(true); // 移动端选篇后自动关抽屉回到正文
+}});
 show(0);
 updateHint();
 </script></body></html>`;
