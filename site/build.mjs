@@ -36,7 +36,7 @@ const placeholders = [
   { section: '02-面试准备', label: '面试准备', meta: '暑期实习约 12 家 / 秋招约 8 家 · 笔记约 30 万字 · 私密', extra: '谈薪与签约 🔒' },
   { section: '03-实习经历', label: '实习经历', meta: '工作笔记 · 私密', extra: '长城证券工作笔记 🔒<br>美团工作笔记 🔒<br>少年创想家工作笔记 🔒' },
   { section: '06-开源书库', label: '开源书库', meta: '在读书单 · Datawhale 开源教材（CC BY-NC-SA 4.0），整本不搬，附原书链接',
-    extra: '<a href="https://github.com/datawhalechina/happy-llm" target="_blank" rel="noopener">Happy-LLM《从零开始构建大模型》· 原仓库 ↗</a><br><a href="https://github.com/datawhalechina/Hello-Agents" target="_blank" rel="noopener">Hello-Agents《从零开始构建智能体》· 原仓库 ↗</a><br><a href="https://github.com/datawhalechina/learn-python-the-smart-way-v2" target="_blank" rel="noopener">聪明办法学 Python 第二版 · 原仓库 ↗</a>' },
+    extra: '<a href="https://github.com/datawhalechina/happy-llm" target="_blank" rel="noopener">Happy-LLM《从零开始构建大模型》· 原仓库 ↗</a> <a href="https://datawhalechina.github.io/happy-llm/" target="_blank" rel="noopener">在线阅读 ↗</a><br><a href="https://github.com/datawhalechina/Hello-Agents" target="_blank" rel="noopener">Hello-Agents《从零开始构建智能体》· 原仓库 ↗</a> <a href="https://datawhalechina.github.io/hello-agents/" target="_blank" rel="noopener">在线阅读 ↗</a><br><a href="https://github.com/datawhalechina/learn-python-the-smart-way-v2" target="_blank" rel="noopener">聪明办法学 Python 第二版 · 原仓库 ↗</a> <a href="https://datawhalechina.github.io/learn-python-the-smart-way-v2/" target="_blank" rel="noopener">在线阅读 ↗</a>' },
   { section: '08-归档', label: '归档', meta: '旧材料归档 · 私密' },
 ];
 
