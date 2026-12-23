@@ -54,8 +54,9 @@ const sections = [...new Set([...notes.map(n => n.section), ...placeholders.map(
 const secWrap = (title, body, cls = '', open = false) =>
   `<div class="sec ${cls}${open ? '' : ' collapsed'}"><h3><button type="button" class="sec-toggle" aria-expanded="${open}"><span class="tri" aria-hidden="true">▾</span><span>${title}</span></button></h3><div class="sec-body">${body}</div></div>`;
 // 板块内子目录收纳（宝剑 2026-12-23 定）：不再十几篇平铺。
-// 知识沉淀按来源分组：Muse 帮他写的书收成书目节点、视频/口播/访谈沉淀、
-// 自己的思考笔记；其他板块按 content/ 里的子目录递归收纳。
+// 知识沉淀按来源分组（宝剑 2026-12-23 纠正）：Muse 帮他写的书收成书目节点、
+// Agent 从视频/口播/访谈沉淀整理的、他自己的阅读笔记（仅财富自由一篇）；
+// 其他板块按 content/ 里的子目录递归收纳。
 const linkOf = n => `<a href="#" data-i="${notes.indexOf(n) + 2}">${n.title}</a>`;
 const grpWrap = (label, body) =>
   `<div class="grp collapsed"><button type="button" class="grp-toggle" aria-expanded="false"><span class="tri" aria-hidden="true">▾</span><span>${label}</span></button><div class="grp-body">${body}</div></div>`;
@@ -68,8 +69,9 @@ function treeNav(list, depth = 1) {
     grpWrap(name, treeNav(list.filter(n => n.rel.split('/')[depth] === name), depth + 1))).join('');
 }
 const SECTION_INTRO = {
-  '07-知识沉淀': '这里收的是「沉淀」：我在各处看的视频、口播和访谈整理（署名原作者），' +
-    'Muse 帮我写的书（如《宏观经济入门》），还有我自己的思考笔记。点开分组看篇目。',
+  '07-知识沉淀': '这里收的是「沉淀」：Muse 帮我写的书（如《宏观经济入门》），' +
+    '我的 Agent 从我在各处看的视频、口播和访谈里整理沉淀的笔记（署名原作者），' +
+    '还有我自己的阅读笔记。点开分组看篇目。',
 };
 function sectionNav(s) {
   const list = notes.filter(n => n.section === s);
@@ -77,13 +79,15 @@ function sectionNav(s) {
   const book = list.filter(n => n.rel.includes('/宏观经济入门/'))
     .sort((a, b) => (a.rel.endsWith('README.md') ? -1 : b.rel.endsWith('README.md') ? 1 : a.rel.localeCompare(b.rel)));
   const rest = list.filter(n => !book.includes(n));
-  const isDigest = n => /派大派|采访评论整理/.test(n.rel);
-  const digest = rest.filter(isDigest);
-  const own = rest.filter(n => !isDigest(n));
+  // 逐篇核实来源（2026-12-23）：除财富自由阅读笔记是宝剑自己的，
+  // 其余每篇文首都有视频来源标注，均为 Agent 从视频沉淀整理。
+  const isOwn = n => n.rel.includes('财富自由革命之路');
+  const own = rest.filter(isOwn);
+  const digest = rest.filter(n => !isOwn(n));
   return `<p class="sec-intro">${SECTION_INTRO[s]}</p>` +
     grpWrap(`📖 《宏观经济入门》· Muse 帮我写的书（${book.length} 篇）`, book.map(linkOf).join('')) +
-    grpWrap(`🎬 视频 / 口播 / 访谈沉淀（${digest.length} 篇）`, digest.map(linkOf).join('')) +
-    grpWrap(`✍️ 我的思考笔记（${own.length} 篇）`, own.map(linkOf).join(''));
+    grpWrap(`🎬 视频 / 口播沉淀 · Agent 整理（${digest.length} 篇）`, digest.map(linkOf).join('')) +
+    grpWrap(`✍️ 我的阅读笔记（${own.length} 篇）`, own.map(linkOf).join(''));
 }
 const nav = secWrap('README',
     `<a href="#" data-i="0"><strong>知识库介绍 · 这是什么、怎么读</strong></a>` +
