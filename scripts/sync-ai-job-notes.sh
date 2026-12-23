@@ -32,7 +32,6 @@ fi
 RSYNC_ARGS=(
   -av
   --delete
-  --delete-excluded
   --exclude='/03-实习经历/'
   --exclude='/05-实习经历/'
   --exclude='/site/'
@@ -60,6 +59,8 @@ fi
 
 echo "[SYNC] Syncing $SRC -> $DEST"
 rsync "${RSYNC_ARGS[@]}" "$SRC" "$DEST"
+# 实习目录永不进仓库：显式清理（不用 --delete-excluded，它会误删 site/ 等仓库侧目录）
+rm -rf "${DEST}03-实习经历" "${DEST}05-实习经历"
 
 if [[ -e "${DEST}03-实习经历" || -e "${DEST}05-实习经历" ]]; then
   echo "ERROR: Excluded internship directory still present in $DEST" >&2
