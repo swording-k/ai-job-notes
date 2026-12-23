@@ -36,20 +36,31 @@ const placeholders = [
   { section: '02-面试准备', label: '面试准备', meta: '暑期实习约 12 家 / 秋招约 8 家 · 笔记约 30 万字 · 私密', extra: '谈薪与签约 🔒' },
   { section: '03-实习经历', label: '实习经历', meta: '工作笔记 · 私密', extra: '长城证券工作笔记 🔒<br>美团工作笔记 🔒<br>少年创想家工作笔记 🔒' },
   { section: '06-开源书库', label: '开源书库', meta: '在读书单 · happy-llm / hello-agents / learn-python-the-smart-way' },
+  { section: '08-归档', label: '归档', meta: '旧材料归档 · 私密' },
 ];
 
-// 成长史 = 知识库 README，置顶第一入口，进站先看它
+// README 区两个入口：知识库介绍（默认落地，新访客先懂这是什么/怎么读/公开口径）
+// + 成长史（时间线，第二入口）。笔记索引因此偏移 +2。
+const introMd = readFileSync(join(ROOT, 'readme-intro.md'), 'utf8');
+const intro = { t: '知识库介绍 · 这是什么、怎么读', s: 'README', h: marked.parse(introMd) };
 const growthMd = readFileSync(join(ROOT, 'growth-history.md'), 'utf8');
 const growth = { t: '成长史 · 这个知识库是怎么长大的', s: 'README', h: marked.parse(growthMd) };
-const all = [growth, ...notes.map(n => ({ t: n.title, s: n.section, h: n.html }))];
+const all = [intro, growth, ...notes.map(n => ({ t: n.title, s: n.section, h: n.html }))];
 const sections = [...new Set([...notes.map(n => n.section), ...placeholders.map(p => p.section)])].sort();
-const nav = `<div class="sec"><h3>README</h3><a href="#" data-i="0"><strong>成长史 · 这个知识库是怎么长大的</strong></a></div>` +
+// 板块可折叠：标题是 button（带小三角 ▾，折叠时旋转 -90°），正文包在 .sec-body，
+// .collapsed 时隐藏；私密占位板块同样可折叠。默认全部展开。
+const secWrap = (title, body, cls = '') =>
+  `<div class="sec ${cls}"><h3><button type="button" class="sec-toggle" aria-expanded="true"><span class="tri" aria-hidden="true">▾</span><span>${title}</span></button></h3><div class="sec-body">${body}</div></div>`;
+const nav = secWrap('README',
+    `<a href="#" data-i="0"><strong>知识库介绍 · 这是什么、怎么读</strong></a>` +
+    `<a href="#" data-i="1"><strong>成长史 · 这个知识库是怎么长大的</strong></a>`) +
   sections.map(s => {
     const ph = placeholders.find(p => p.section === s);
-    if (ph) return `<div class="sec locked"><h3>${ph.section}</h3><p>🔒 ${ph.label} · ${ph.meta}</p>${ph.extra ? `<p class="extra">${ph.extra}</p>` : ''}</div>`;
-    return `<div class="sec"><h3>${s}</h3>` +
+    if (ph) return secWrap(ph.section,
+      `<p>🔒 ${ph.label} · ${ph.meta}</p>${ph.extra ? `<p class="extra">${ph.extra}</p>` : ''}`, 'locked');
+    return secWrap(s,
       notes.filter(n => n.section === s).map(n =>
-        `<a href="#" data-i="${notes.indexOf(n) + 1}">${n.title}</a>`).join('') + '</div>';
+        `<a href="#" data-i="${notes.indexOf(n) + 2}">${n.title}</a>`).join(''));
   }).join('');
 
 const data = JSON.stringify(all);
@@ -62,25 +73,72 @@ const html = `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font-family:Georgia,'Songti SC',serif}
 header{padding:28px 32px 18px;border-bottom:1px solid var(--line)}
 header h1{margin:0;font-size:26px}header p{color:var(--muted);margin:6px 0 0;font-size:14px}
-main{display:flex;max-width:1200px;margin:0 auto}
-nav{width:300px;flex:none;padding:20px;border-right:1px solid var(--line);font-size:14px}
+main{display:flex;align-items:flex-start;max-width:1200px;margin:0 auto}
+/* 目录独立滚动区：桌面端 sticky 满高，内部 .nav-scroll 自己滚，正文滚动不带走目录 */
+nav{width:300px;flex:none;border-right:1px solid var(--line);font-size:14px;
+position:sticky;top:0;height:100vh;max-height:100vh;display:flex;flex-direction:column}
+.nav-scroll{flex:1;overflow-y:auto;padding:20px;scrollbar-width:thin}
 nav h3{font-size:13px;color:var(--muted);letter-spacing:.08em;margin:18px 0 8px}
-nav a{display:block;color:var(--fg);text-decoration:none;padding:4px 0;line-height:1.45}
-nav a:hover{color:var(--accent)}nav .locked p{color:var(--muted);margin:4px 0}
+nav .sec:first-child h3{margin-top:0}
+.sec-toggle{background:none;border:0;padding:2px 0;cursor:pointer;display:flex;align-items:center;gap:6px;
+width:100%;text-align:left;font:inherit;color:inherit;letter-spacing:inherit}
+.sec-toggle:hover{color:var(--accent)}
+.sec-toggle .tri{font-size:10px;line-height:1;display:inline-block;transition:transform .2s}
+.sec.collapsed .tri{transform:rotate(-90deg)}
+.sec.collapsed .sec-body{display:none}
+nav a{display:block;color:var(--fg);text-decoration:none;padding:4px 0 4px 16px;line-height:1.45}
+nav a:hover{color:var(--accent)}nav a.active{color:var(--accent);font-weight:700}
+nav .locked p{color:var(--muted);margin:4px 0 4px 16px;line-height:1.5}
+/* 目录底部双箭头滚动提示：悬浮在目录底部、渐变底衬，JS 控制 .show
+   （可滚且未到底才显示；到底/不够长自动消失）。pointer-events:none 不挡点击。 */
+.nav-hint{position:absolute;left:0;right:0;bottom:0;height:46px;display:flex;align-items:flex-end;
+justify-content:center;padding-bottom:7px;pointer-events:none;color:var(--muted);
+background:linear-gradient(to bottom,transparent,var(--bg) 78%);opacity:0;transition:opacity .25s}
+.nav-hint.show{opacity:1}
+.nav-hint svg{animation:nav-bob 1.6s ease-in-out infinite}
+@keyframes nav-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(3px)}}
+@media(prefers-reduced-motion:reduce){.nav-hint svg{animation:none}.sec-toggle .tri{transition:none}}
 article{flex:1;padding:28px 36px;line-height:1.85;min-width:0}
 article img{max-width:100%}article code{background:var(--line);padding:1px 5px;border-radius:4px;font-size:.9em}
 article pre{background:var(--line);padding:14px;overflow:auto;border-radius:8px}
 article table{border-collapse:collapse}article td,article th{border:1px solid var(--line);padding:6px 10px}
-@media(max-width:760px){main{flex-direction:column}nav{width:auto;border-right:0;border-bottom:1px solid var(--line)}}
+/* 移动端：目录回到文档流自然展开，不做独立滚动区、不显示双箭头，不遮挡正文 */
+@media(max-width:760px){main{flex-direction:column}
+nav{width:auto;height:auto;max-height:none;position:static;border-right:0;border-bottom:1px solid var(--line)}
+.nav-scroll{overflow:visible}.nav-hint{display:none}}
 </style></head><body>
 <header><h1>宝剑的知识库</h1><p>Killian Yang · AI Job Notes · 共 217 篇，公开 ${notes.length} 篇，私密板块只展示结构 · 古有锟铻，山出良铁，可铸宝剑</p></header>
-<main><nav>${nav}</nav><article id="art"></article></main>
+<main><nav id="sidenav"><div class="nav-scroll" id="navScroll">${nav}</div><div class="nav-hint" id="navHint" aria-hidden="true"><svg width="22" height="18" viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 3 12 9 20 3"/><polyline points="4 10 12 16 20 10"/></svg></div></nav><article id="art"></article></main>
 <script>
 const NOTES=${data};
 const art=document.getElementById('art');
-function show(i){art.innerHTML='<p style="color:var(--muted)">'+NOTES[i].s+'</p>'+NOTES[i].h;window.scrollTo(0,0)}
-document.querySelectorAll('nav a').forEach(a=>a.onclick=e=>{e.preventDefault();show(+a.dataset.i)});
+const navScroll=document.getElementById('navScroll');
+const navHint=document.getElementById('navHint');
+// 双箭头提示：目录可滚且没滚到底才显示，到底或不够长自动消失
+function updateHint(){
+  var can=navScroll.scrollHeight>navScroll.clientHeight+4;
+  var atBottom=navScroll.scrollTop+navScroll.clientHeight>=navScroll.scrollHeight-4;
+  navHint.classList.toggle('show',can&&!atBottom);
+}
+navScroll.addEventListener('scroll',updateHint,{passive:true});
+window.addEventListener('resize',updateHint);
+window.addEventListener('load',updateHint);
+// 板块折叠/展开（含私密占位板块）
+document.querySelectorAll('.sec-toggle').forEach(function(btn){
+  btn.onclick=function(){
+    var collapsed=btn.closest('.sec').classList.toggle('collapsed');
+    btn.setAttribute('aria-expanded',String(!collapsed));
+    requestAnimationFrame(updateHint);
+  };
+});
+function show(i){
+  art.innerHTML='<p style="color:var(--muted)">'+NOTES[i].s+'</p>'+NOTES[i].h;
+  document.querySelectorAll('nav a').forEach(function(a){a.classList.toggle('active',+a.dataset.i===i)});
+  window.scrollTo(0,0);
+}
+document.querySelectorAll('nav a').forEach(function(a){a.onclick=function(e){e.preventDefault();show(+a.dataset.i)}});
 show(0);
+updateHint();
 </script></body></html>`;
 
 for (const w of BLACKLIST) {
