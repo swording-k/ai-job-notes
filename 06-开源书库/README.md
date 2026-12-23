@@ -1,8 +1,8 @@
 # 开源书库
 
 > 导入日期：2026-11-20
-> 用途：大模型、Agent、Python 三本系统教材的本地阅读与练习副本
-> 来源：Datawhale 开源社区（https://github.com/datawhalechina）
+> 用途：书目收纳——系统教材、Muse 帮宝剑写的书、读书笔记挂书目下
+> 来源：Datawhale 开源社区（https://github.com/datawhalechina）等，逐本见下
 
 ---
 
@@ -18,13 +18,15 @@
 
 ---
 
-## 三本书
+## 书目
 
 | 书 | 定位 | 入口 | 体积 |
 |----|------|------|------|
 | **Hello-Agents** | 《从零开始构建智能体》，16 章 + 练习代码 | [[06-开源书库/hello-agents/docs/README]] | 79M |
 | **Happy-LLM** | 大模型原理与实践，8 章 + 扩展章 | [[06-开源书库/happy-llm/docs/README]] | 30M |
 | **聪明办法学 Python 第二版** | 面向 AI 的 Python 教程（Chap0–6 已完成） | [[06-开源书库/learn-python-the-smart-way-v2/docs/index]] | 26M |
+| **宏观经济入门** | Muse 帮宝剑写的宏观经济与基础金融入门，12 章 | [[06-开源书库/宏观经济入门/README]] | — |
+| **财富自由革命之路** | 孙宇晨课程（原链接 sunge.online/course），附宝剑阅读笔记 | [[06-开源书库/财富自由革命之路/README]] | — |
 
 ### 建议顺序
 
@@ -56,11 +58,13 @@
 │   ├── code/                 # 配套练习代码
 │   └── Additional-Chapter/   # 附加章节
 │
-└── learn-python-the-smart-way-v2/
-    ├── docs/                 # 课程正文
-    ├── textbook/             # 教材 notebook
-    ├── homework/             # 作业
-    └── resources/            # 课件与素材
+├── learn-python-the-smart-way-v2/
+│   ├── docs/                 # 课程正文
+│   ├── textbook/             # 教材 notebook
+│   ├── homework/             # 作业
+│   └── resources/            # 课件与素材
+├── 宏观经济入门/              # Muse 帮宝剑写的书，章节收在书目下
+└── 财富自由革命之路/          # 书目介绍 + 宝剑阅读笔记
 ```
 
 > **阅读版说明**：为了控制仓库体积，导入时排除了三本书的 `.git` 历史，以及 Hello-Agents 的 `Extra-Chapter/`（77M 图片）和 `Co-creation-projects/`（35M 共创项目）。需要时从桌面 `GitHub书库/` 原仓库取用。

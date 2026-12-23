@@ -35,7 +35,7 @@ const placeholders = [
   { section: '00-职业规划', label: '职业规划', meta: '笔记约 2 万字 · 私密' },
   { section: '02-面试准备', label: '面试准备', meta: '暑期实习约 12 家 / 秋招约 8 家 · 笔记约 30 万字 · 私密', extra: '谈薪与签约 🔒' },
   { section: '03-实习经历', label: '实习经历', meta: '工作笔记 · 私密', extra: '长城证券工作笔记 🔒<br>美团工作笔记 🔒<br>少年创想家工作笔记 🔒' },
-  { section: '06-开源书库', label: '开源书库', meta: '在读书单 · Datawhale 开源教材（CC BY-NC-SA 4.0），整本不搬，附原书链接',
+  { section: '06-开源书库', label: '开源书库', meta: '书目收纳 · Datawhale 开源教材整本不搬附原书链接；Muse 帮宝剑写的书与读书笔记挂书目下可读',
     extra: '<a href="https://github.com/datawhalechina/happy-llm" target="_blank" rel="noopener">Happy-LLM《从零开始构建大模型》· 原仓库 ↗</a> <a href="https://datawhalechina.github.io/happy-llm/" target="_blank" rel="noopener">在线阅读 ↗</a><br><a href="https://github.com/datawhalechina/Hello-Agents" target="_blank" rel="noopener">Hello-Agents《从零开始构建智能体》· 原仓库 ↗</a> <a href="https://datawhalechina.github.io/hello-agents/" target="_blank" rel="noopener">在线阅读 ↗</a><br><a href="https://github.com/datawhalechina/learn-python-the-smart-way-v2" target="_blank" rel="noopener">聪明办法学 Python 第二版 · 原仓库 ↗</a> <a href="https://datawhalechina.github.io/learn-python-the-smart-way-v2/" target="_blank" rel="noopener">在线阅读 ↗</a>' },
   { section: '08-归档', label: '归档', meta: '旧材料归档 · 私密' },
 ];
@@ -53,49 +53,40 @@ const sections = [...new Set([...notes.map(n => n.section), ...placeholders.map(
 // 默认各板块收起只露板块名，README 区默认展开；打开某篇时其所在板块自动展开。
 const secWrap = (title, body, cls = '', open = false) =>
   `<div class="sec ${cls}${open ? '' : ' collapsed'}"><h3><button type="button" class="sec-toggle" aria-expanded="${open}"><span class="tri" aria-hidden="true">▾</span><span>${title}</span></button></h3><div class="sec-body">${body}</div></div>`;
-// 板块内子目录收纳（宝剑 2026-12-23 定）：不再十几篇平铺。
-// 知识沉淀按来源分组（宝剑 2026-12-23 纠正）：Muse 帮他写的书收成书目节点、
-// Agent 从视频/口播/访谈沉淀整理的、他自己的阅读笔记（仅财富自由一篇）；
-// 其他板块按 content/ 里的子目录递归收纳。
+// 板块内子目录收纳（宝剑 2026-12-23 定）：站上分组直接对应仓库目录，不再写死按来源重组。
+// 书收进 06-开源书库书目节点，07-知识沉淀只放外部沉淀按主题子目录分类；
+// 新笔记放对目录即自动归组。
 const linkOf = n => `<a href="#" data-i="${notes.indexOf(n) + 2}">${n.title}</a>`;
 const grpWrap = (label, body) =>
   `<div class="grp collapsed"><button type="button" class="grp-toggle" aria-expanded="false"><span class="tri" aria-hidden="true">▾</span><span>${label}</span></button><div class="grp-body">${body}</div></div>`;
 // 通用：按相对路径的子目录递归分组，根目录文件直接列
 function treeNav(list, depth = 1) {
-  const here = list.filter(n => n.rel.split('/').length === depth + 1);
+  const here = list.filter(n => n.rel.split('/').length === depth + 1)
+    .sort((a, b) => (a.rel.endsWith('/README.md') ? -1 : b.rel.endsWith('/README.md') ? 1 : a.rel.localeCompare(b.rel)));
   const subNames = [...new Set(list.filter(n => n.rel.split('/').length > depth + 1)
     .map(n => n.rel.split('/')[depth]))];
   return here.map(linkOf).join('') + subNames.map(name =>
     grpWrap(name, treeNav(list.filter(n => n.rel.split('/')[depth] === name), depth + 1))).join('');
 }
 const SECTION_INTRO = {
-  '07-知识沉淀': '这里收的是「沉淀」：Muse 帮我写的书（如《宏观经济入门》），' +
-    '我的 Agent 从我在各处看的视频、口播和访谈里整理沉淀的笔记（署名原作者），' +
-    '还有我自己的阅读笔记。点开分组看篇目。',
+  '06-开源书库': '书目收纳：Datawhale 开源教材附原书链接（整本不搬）；' +
+    '《宏观经济入门》是 Muse 帮我写的书；《财富自由革命之路》附原链接，我的阅读笔记挂在书目下。点开书目看章节/笔记。',
+  '07-知识沉淀': '这里只收外部内容的沉淀：我在各处看的视频、口播、访谈和文章，' +
+    '由 Agent 整理成笔记、署名原作者。按主题分类，点开分组看篇目。书和读书笔记在开源书库。',
 };
 function sectionNav(s) {
-  const list = notes.filter(n => n.section === s);
-  if (s !== '07-知识沉淀') return treeNav(list);
-  const book = list.filter(n => n.rel.includes('/宏观经济入门/'))
-    .sort((a, b) => (a.rel.endsWith('README.md') ? -1 : b.rel.endsWith('README.md') ? 1 : a.rel.localeCompare(b.rel)));
-  const rest = list.filter(n => !book.includes(n));
-  // 逐篇核实来源（2026-12-23）：除财富自由阅读笔记是宝剑自己的，
-  // 其余每篇文首都有视频来源标注，均为 Agent 从视频沉淀整理。
-  const isOwn = n => n.rel.includes('财富自由革命之路');
-  const own = rest.filter(isOwn);
-  const digest = rest.filter(n => !isOwn(n));
-  return `<p class="sec-intro">${SECTION_INTRO[s]}</p>` +
-    grpWrap(`📖 《宏观经济入门》· Muse 帮我写的书（${book.length} 篇）`, book.map(linkOf).join('')) +
-    grpWrap(`🎬 视频 / 口播沉淀 · Agent 整理（${digest.length} 篇）`, digest.map(linkOf).join('')) +
-    grpWrap(`✍️ 我的阅读笔记（${own.length} 篇）`, own.map(linkOf).join(''));
+  const intro = SECTION_INTRO[s] ? `<p class="sec-intro">${SECTION_INTRO[s]}</p>` : '';
+  return intro + treeNav(notes.filter(n => n.section === s));
 }
 const nav = secWrap('README',
     `<a href="#" data-i="0"><strong>知识库介绍 · 这是什么、怎么读</strong></a>` +
     `<a href="#" data-i="1"><strong>成长史 · 这个知识库是怎么长大的</strong></a>`, '', true) +
   sections.map(s => {
     const ph = placeholders.find(p => p.section === s);
-    if (ph) return secWrap(ph.section,
+    if (ph && !notes.some(n => n.section === s)) return secWrap(ph.section,
       `<p>🔒 ${ph.label} · ${ph.meta}</p>${ph.extra ? `<p class="extra">${ph.extra}</p>` : ''}`, 'locked');
+    if (ph) return secWrap(ph.section,
+      `<p class="extra">${ph.meta}</p>${ph.extra ? `<p class="extra">${ph.extra}</p>` : ''}` + sectionNav(s));
     return secWrap(s, sectionNav(s));
   }).join('');
 
