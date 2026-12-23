@@ -53,6 +53,38 @@ const sections = [...new Set([...notes.map(n => n.section), ...placeholders.map(
 // 默认各板块收起只露板块名，README 区默认展开；打开某篇时其所在板块自动展开。
 const secWrap = (title, body, cls = '', open = false) =>
   `<div class="sec ${cls}${open ? '' : ' collapsed'}"><h3><button type="button" class="sec-toggle" aria-expanded="${open}"><span class="tri" aria-hidden="true">▾</span><span>${title}</span></button></h3><div class="sec-body">${body}</div></div>`;
+// 板块内子目录收纳（宝剑 2026-12-23 定）：不再十几篇平铺。
+// 知识沉淀按来源分组：Muse 帮他写的书收成书目节点、视频/口播/访谈沉淀、
+// 自己的思考笔记；其他板块按 content/ 里的子目录递归收纳。
+const linkOf = n => `<a href="#" data-i="${notes.indexOf(n) + 2}">${n.title}</a>`;
+const grpWrap = (label, body) =>
+  `<div class="grp collapsed"><button type="button" class="grp-toggle" aria-expanded="false"><span class="tri" aria-hidden="true">▾</span><span>${label}</span></button><div class="grp-body">${body}</div></div>`;
+// 通用：按相对路径的子目录递归分组，根目录文件直接列
+function treeNav(list, depth = 1) {
+  const here = list.filter(n => n.rel.split('/').length === depth + 1);
+  const subNames = [...new Set(list.filter(n => n.rel.split('/').length > depth + 1)
+    .map(n => n.rel.split('/')[depth]))];
+  return here.map(linkOf).join('') + subNames.map(name =>
+    grpWrap(name, treeNav(list.filter(n => n.rel.split('/')[depth] === name), depth + 1))).join('');
+}
+const SECTION_INTRO = {
+  '07-知识沉淀': '这里收的是「沉淀」：我在各处看的视频、口播和访谈整理（署名原作者），' +
+    'Muse 帮我写的书（如《宏观经济入门》），还有我自己的思考笔记。点开分组看篇目。',
+};
+function sectionNav(s) {
+  const list = notes.filter(n => n.section === s);
+  if (s !== '07-知识沉淀') return treeNav(list);
+  const book = list.filter(n => n.rel.includes('/宏观经济入门/'))
+    .sort((a, b) => (a.rel.endsWith('README.md') ? -1 : b.rel.endsWith('README.md') ? 1 : a.rel.localeCompare(b.rel)));
+  const rest = list.filter(n => !book.includes(n));
+  const isDigest = n => /派大派|采访评论整理/.test(n.rel);
+  const digest = rest.filter(isDigest);
+  const own = rest.filter(n => !isDigest(n));
+  return `<p class="sec-intro">${SECTION_INTRO[s]}</p>` +
+    grpWrap(`📖 《宏观经济入门》· Muse 帮我写的书（${book.length} 篇）`, book.map(linkOf).join('')) +
+    grpWrap(`🎬 视频 / 口播 / 访谈沉淀（${digest.length} 篇）`, digest.map(linkOf).join('')) +
+    grpWrap(`✍️ 我的思考笔记（${own.length} 篇）`, own.map(linkOf).join(''));
+}
 const nav = secWrap('README',
     `<a href="#" data-i="0"><strong>知识库介绍 · 这是什么、怎么读</strong></a>` +
     `<a href="#" data-i="1"><strong>成长史 · 这个知识库是怎么长大的</strong></a>`, '', true) +
@@ -60,9 +92,7 @@ const nav = secWrap('README',
     const ph = placeholders.find(p => p.section === s);
     if (ph) return secWrap(ph.section,
       `<p>🔒 ${ph.label} · ${ph.meta}</p>${ph.extra ? `<p class="extra">${ph.extra}</p>` : ''}`, 'locked');
-    return secWrap(s,
-      notes.filter(n => n.section === s).map(n =>
-        `<a href="#" data-i="${notes.indexOf(n) + 2}">${n.title}</a>`).join(''));
+    return secWrap(s, sectionNav(s));
   }).join('');
 
 const data = JSON.stringify(all);
@@ -88,6 +118,16 @@ width:100%;text-align:left;font:inherit;color:inherit;letter-spacing:inherit}
 .sec-toggle .tri{font-size:10px;line-height:1;display:inline-block;transition:transform .2s}
 .sec.collapsed .tri{transform:rotate(-90deg)}
 .sec.collapsed .sec-body{display:none}
+/* 板块内分组（书目/来源/子目录）：默认收起，缩进一层 */
+.grp{margin:2px 0 2px 10px}
+.grp-toggle{background:none;border:0;padding:4px 0;cursor:pointer;display:flex;align-items:center;gap:6px;
+width:100%;text-align:left;font:inherit;color:var(--fg);line-height:1.45}
+.grp-toggle:hover{color:var(--accent)}
+.grp-toggle .tri{font-size:10px;line-height:1;display:inline-block;transition:transform .2s;color:var(--muted)}
+.grp.collapsed>.grp-toggle .tri{transform:rotate(-90deg)}
+.grp.collapsed>.grp-body{display:none}
+.grp-body{margin-left:8px;border-left:1px solid var(--line);padding-left:4px}
+.sec-intro{color:var(--muted);margin:2px 0 10px 16px;line-height:1.65;font-size:13px}
 nav a{display:block;color:var(--fg);text-decoration:none;padding:4px 0 4px 16px;line-height:1.45}
 nav a:hover{color:var(--accent)}nav a.active{color:var(--accent);font-weight:700}
 nav .locked p{color:var(--muted);margin:4px 0 4px 16px;line-height:1.5}
@@ -138,6 +178,7 @@ article h1{font-size:24px;line-height:1.4}article h2{font-size:20px}article h3{f
 nav{font-size:15px}.nav-scroll{padding:56px 18px 20px}
 nav a{padding:11px 0 11px 16px}
 .sec-toggle{padding:11px 0}
+.grp-toggle{padding:11px 0}
 nav .locked p{padding:4px 0}
 }
 </style></head><body>
@@ -157,10 +198,11 @@ function updateHint(){
 navScroll.addEventListener('scroll',updateHint,{passive:true});
 window.addEventListener('resize',updateHint);
 window.addEventListener('load',updateHint);
-// 板块折叠/展开（含私密占位板块）
-document.querySelectorAll('.sec-toggle').forEach(function(btn){
+// 板块与分组折叠/展开（含私密占位板块、书目/来源/子目录分组）
+document.querySelectorAll('.sec-toggle,.grp-toggle').forEach(function(btn){
   btn.onclick=function(){
-    var collapsed=btn.closest('.sec').classList.toggle('collapsed');
+    var box=btn.parentElement;
+    var collapsed=box.classList.toggle('collapsed');
     btn.setAttribute('aria-expanded',String(!collapsed));
     requestAnimationFrame(updateHint);
   };
@@ -191,11 +233,15 @@ function show(i){
   document.querySelectorAll('nav a').forEach(function(a){
     var on=+a.dataset.i===i;
     a.classList.toggle('active',on);
-    if(on){ // 当前篇目所在板块自动展开
-      var sec=a.closest('.sec');
-      if(sec&&sec.classList.contains('collapsed')){
-        sec.classList.remove('collapsed');
-        sec.querySelector('.sec-toggle').setAttribute('aria-expanded','true');
+    if(on){ // 当前篇目所在板块与分组自动展开
+      var box=a.parentElement;
+      while(box&&box!==navScroll){
+        if((box.classList.contains('sec')||box.classList.contains('grp'))&&box.classList.contains('collapsed')){
+          box.classList.remove('collapsed');
+          var t=box.querySelector(':scope>.sec-toggle,:scope>h3>.sec-toggle,:scope>.grp-toggle');
+          if(t)t.setAttribute('aria-expanded','true');
+        }
+        box=box.parentElement;
       }
     }
   });
