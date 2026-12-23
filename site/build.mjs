@@ -201,7 +201,7 @@ window.addEventListener('load',updateHint);
 // 板块与分组折叠/展开（含私密占位板块、书目/来源/子目录分组）
 document.querySelectorAll('.sec-toggle,.grp-toggle').forEach(function(btn){
   btn.onclick=function(){
-    var box=btn.parentElement;
+    var box=btn.closest('.sec,.grp');
     var collapsed=box.classList.toggle('collapsed');
     btn.setAttribute('aria-expanded',String(!collapsed));
     requestAnimationFrame(updateHint);
