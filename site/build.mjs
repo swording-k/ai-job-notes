@@ -99,12 +99,16 @@ background:linear-gradient(to bottom,transparent,var(--bg) 78%);opacity:0;transi
 .nav-hint svg{animation:nav-bob 1.6s ease-in-out infinite}
 @keyframes nav-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(3px)}}
 @media(prefers-reduced-motion:reduce){.nav-hint svg{animation:none}.sec-toggle .tri{transition:none}}
-/* 整个侧边栏横向收起（照飞书）：收起后正文占满宽度；选择存 localStorage */
-#navToggle{position:fixed;left:12px;bottom:16px;z-index:20;width:34px;height:34px;border-radius:50%;
+/* 整个侧边栏横向收起（照飞书）：按钮贴在目录右边缘垂直居中，收起后留在左边缘中间；
+   收起后正文占满宽度；选择存 localStorage */
+#navToggle{position:fixed;left:calc((100vw - min(1200px,100vw))/2 + 283px);top:50%;
+transform:translateY(-50%);z-index:20;width:34px;height:34px;border-radius:50%;
 border:1px solid var(--line);background:var(--bg);color:var(--muted);cursor:pointer;font-size:15px;
-display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.12);
+transition:left .25s}
 #navToggle:hover{color:var(--accent);border-color:var(--accent)}
 body.nav-hidden nav{display:none}
+body.nav-hidden #navToggle{left:12px}
 body.nav-hidden article{max-width:860px;margin:0 auto;width:100%}
 article{flex:1;padding:28px 36px;line-height:1.85;min-width:0}
 article img{max-width:100%}article code{background:var(--line);padding:1px 5px;border-radius:4px;font-size:.9em}
@@ -112,6 +116,7 @@ article pre{background:var(--line);padding:14px;overflow:auto;border-radius:8px}
 article table{border-collapse:collapse}article td,article th{border:1px solid var(--line);padding:6px 10px}
 /* 移动端：目录回到文档流自然展开，不做独立滚动区、不显示双箭头，不遮挡正文 */
 @media(max-width:760px){main{flex-direction:column}
+#navToggle{left:auto;right:12px}body.nav-hidden #navToggle{left:12px;right:auto}
 nav{width:auto;height:auto;max-height:none;position:static;border-right:0;border-bottom:1px solid var(--line)}
 .nav-scroll{overflow:visible}.nav-hint{display:none}}
 </style></head><body>
