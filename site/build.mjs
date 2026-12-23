@@ -47,13 +47,14 @@ const growthMd = readFileSync(join(ROOT, 'growth-history.md'), 'utf8');
 const growth = { t: '成长史 · 这个知识库是怎么长大的', s: 'README', h: marked.parse(growthMd) };
 const all = [intro, growth, ...notes.map(n => ({ t: n.title, s: n.section, h: n.html }))];
 const sections = [...new Set([...notes.map(n => n.section), ...placeholders.map(p => p.section)])].sort();
-// 板块可折叠：标题是 button（带小三角 ▾，折叠时旋转 -90°），正文包在 .sec-body，
-// .collapsed 时隐藏；私密占位板块同样可折叠。默认全部展开。
-const secWrap = (title, body, cls = '') =>
-  `<div class="sec ${cls}"><h3><button type="button" class="sec-toggle" aria-expanded="true"><span class="tri" aria-hidden="true">▾</span><span>${title}</span></button></h3><div class="sec-body">${body}</div></div>`;
+// 板块可折叠（照飞书知识库交互，宝剑 2026-12-23 定）：标题是 button（带小三角 ▾，
+// 折叠时旋转 -90°），正文包在 .sec-body，.collapsed 时隐藏；私密占位同样可折叠。
+// 默认各板块收起只露板块名，README 区默认展开；打开某篇时其所在板块自动展开。
+const secWrap = (title, body, cls = '', open = false) =>
+  `<div class="sec ${cls}${open ? '' : ' collapsed'}"><h3><button type="button" class="sec-toggle" aria-expanded="${open}"><span class="tri" aria-hidden="true">▾</span><span>${title}</span></button></h3><div class="sec-body">${body}</div></div>`;
 const nav = secWrap('README',
     `<a href="#" data-i="0"><strong>知识库介绍 · 这是什么、怎么读</strong></a>` +
-    `<a href="#" data-i="1"><strong>成长史 · 这个知识库是怎么长大的</strong></a>`) +
+    `<a href="#" data-i="1"><strong>成长史 · 这个知识库是怎么长大的</strong></a>`, '', true) +
   sections.map(s => {
     const ph = placeholders.find(p => p.section === s);
     if (ph) return secWrap(ph.section,
@@ -98,6 +99,13 @@ background:linear-gradient(to bottom,transparent,var(--bg) 78%);opacity:0;transi
 .nav-hint svg{animation:nav-bob 1.6s ease-in-out infinite}
 @keyframes nav-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(3px)}}
 @media(prefers-reduced-motion:reduce){.nav-hint svg{animation:none}.sec-toggle .tri{transition:none}}
+/* 整个侧边栏横向收起（照飞书）：收起后正文占满宽度；选择存 localStorage */
+#navToggle{position:fixed;left:12px;bottom:16px;z-index:20;width:34px;height:34px;border-radius:50%;
+border:1px solid var(--line);background:var(--bg);color:var(--muted);cursor:pointer;font-size:15px;
+display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+#navToggle:hover{color:var(--accent);border-color:var(--accent)}
+body.nav-hidden nav{display:none}
+body.nav-hidden article{max-width:860px;margin:0 auto;width:100%}
 article{flex:1;padding:28px 36px;line-height:1.85;min-width:0}
 article img{max-width:100%}article code{background:var(--line);padding:1px 5px;border-radius:4px;font-size:.9em}
 article pre{background:var(--line);padding:14px;overflow:auto;border-radius:8px}
@@ -108,7 +116,7 @@ nav{width:auto;height:auto;max-height:none;position:static;border-right:0;border
 .nav-scroll{overflow:visible}.nav-hint{display:none}}
 </style></head><body>
 <header><h1>宝剑的知识库</h1><p>Killian Yang · AI Job Notes · 共 217 篇，公开 ${notes.length} 篇，私密板块只展示结构 · 古有锟铻，山出良铁，可铸宝剑</p></header>
-<main><nav id="sidenav"><div class="nav-scroll" id="navScroll">${nav}</div><div class="nav-hint" id="navHint" aria-hidden="true"><svg width="22" height="18" viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 3 12 9 20 3"/><polyline points="4 10 12 16 20 10"/></svg></div></nav><article id="art"></article></main>
+<main><button id="navToggle" type="button" aria-label="收起/展开目录" title="收起/展开目录">⟨</button><nav id="sidenav"><div class="nav-scroll" id="navScroll">${nav}</div><div class="nav-hint" id="navHint" aria-hidden="true"><svg width="22" height="18" viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 3 12 9 20 3"/><polyline points="4 10 12 16 20 10"/></svg></div></nav><article id="art"></article></main>
 <script>
 const NOTES=${data};
 const art=document.getElementById('art');
@@ -131,10 +139,35 @@ document.querySelectorAll('.sec-toggle').forEach(function(btn){
     requestAnimationFrame(updateHint);
   };
 });
+// 侧边栏横向收起/展开，记住选择
+var navToggle=document.getElementById('navToggle');
+function applyNav(hidden){
+  document.body.classList.toggle('nav-hidden',hidden);
+  navToggle.textContent=hidden?'⟩':'⟨';
+  navToggle.setAttribute('aria-expanded',String(!hidden));
+}
+try{applyNav(localStorage.getItem('ajn-nav-hidden')==='1')}catch(e){}
+navToggle.onclick=function(){
+  var hidden=!document.body.classList.contains('nav-hidden');
+  applyNav(hidden);
+  try{localStorage.setItem('ajn-nav-hidden',hidden?'1':'0')}catch(e){}
+  requestAnimationFrame(updateHint);
+};
 function show(i){
   art.innerHTML='<p style="color:var(--muted)">'+NOTES[i].s+'</p>'+NOTES[i].h;
-  document.querySelectorAll('nav a').forEach(function(a){a.classList.toggle('active',+a.dataset.i===i)});
+  document.querySelectorAll('nav a').forEach(function(a){
+    var on=+a.dataset.i===i;
+    a.classList.toggle('active',on);
+    if(on){ // 当前篇目所在板块自动展开
+      var sec=a.closest('.sec');
+      if(sec&&sec.classList.contains('collapsed')){
+        sec.classList.remove('collapsed');
+        sec.querySelector('.sec-toggle').setAttribute('aria-expanded','true');
+      }
+    }
+  });
   window.scrollTo(0,0);
+  requestAnimationFrame(updateHint);
 }
 document.querySelectorAll('nav a').forEach(function(a){a.onclick=function(e){e.preventDefault();show(+a.dataset.i)}});
 show(0);
