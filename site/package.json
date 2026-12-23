@@ -1,0 +1,1 @@
+{"name":"ai-job-notes-site","private":true,"type":"module","scripts":{"build":"node build.mjs"},"dependencies":{"marked":"^12.0.0"}}

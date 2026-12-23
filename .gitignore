@@ -32,3 +32,6 @@ Thumbs.db
 # Claudian
 .claudian/
 .workbuddy/
+site/node_modules/
+site/dist/
+.DS_Store
